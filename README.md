@@ -195,6 +195,10 @@ none of it runs automatically.
      monthly; number cleanup keeps 10.
    - Tailscale: `sudo tailscale up`, then `sudo tailscale set --operator=$USER`.
      Tailscale SSH stays off; the tailnet-ssh skill uses OpenSSH.
+     Re-add the tailnet-only Serve routes: `tailscale serve --bg --https=443 http://127.0.0.1:8070`
+     (miniflux), `--https=8443 http://127.0.0.1:8071` (changedetection), `--https=4178
+     http://127.0.0.1:4178` (verdance-studio), `--https=8444 http://127.0.0.1:3773` (T3 Code,
+     AUR `t3code-bin`, with its in-app Tailscale HTTPS toggle left off).
    - MariaDB and PostgreSQL: initialize them (`mariadb-install-db`, `initdb`), restore
      data from backups, then enable `mariadb.service` and `postgresql.service`.
    - Proton VPN (`proton.VPN.service`) and Docker Desktop come from their packages.
