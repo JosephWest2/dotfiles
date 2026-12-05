@@ -17,7 +17,7 @@ Templated files branch on `.chezmoi.hostname` / `.chezmoi.os` to vary behavior p
 - `.chezmoiscripts/` — scripts chezmoi runs on apply (e.g. installing tmux plugins).
 - `bin/` — personal scripts mapped to `~/bin`, which `dot_config/zsh/shared.zsh` puts on `PATH`.
 - `private_dot_local/private_share/applications/zen-private.desktop` — Arch only.
-- `dot_claude/skills/desktop-use`, `dot_codex/skills/desktop-use` — Arch only; wrappers around
+- `dot_claude/skills/desktop-use`, `dot_codex/skills/desktop-use`, `dot_gemini/config/skills/desktop-use` — Arch only; wrappers around
   `.chezmoitemplates/desktop-use/SKILL.md`. It drives GUI apps through the kde_agent checkout at
   `~/src/kde_agent`, which chezmoi doesn't manage.
 - `dot_config/aerospace` — macOS only.
@@ -41,10 +41,18 @@ Templated files branch on `.chezmoi.hostname` / `.chezmoi.os` to vary behavior p
   excludes code/toolchain trees (`~/development`, `~/homework`, `~/miniconda3`, `~/go`, `~/vulkan`,
   `~/src`). Indexing those trees grew the index to 22 GiB and kept the NVMe ~90% busy, making
   app and terminal launches take seconds. Add new large code trees to its exclude list.
-- `dot_claude` — Claude Code config (global `CLAUDE.md`, `skills/`). `dot_codex/AGENTS.md.tmpl` holds the
-  same global rules for Codex; keep the two in sync. It appends the unmanaged
-  `~/.codex/AGENTS.local.md` when present, for machine-private additions. `settings.json` is
+- Global agent rules shared by Claude Code, Codex and Antigravity (agy) live in
+  `.chezmoitemplates/agent-rules.md`. Edit them there; `dot_claude/CLAUDE.md.tmpl`,
+  `dot_codex/AGENTS.md.tmpl` and `dot_gemini/config/AGENTS.md.tmpl` include it. Put a rule
+  meant for only one agent in that agent's file (Claude's issue-filing rule is Claude-only).
+  `dot_codex/AGENTS.md.tmpl` also appends the unmanaged `~/.codex/AGENTS.local.md` when present,
+  for machine-private additions.
+- `dot_claude` — Claude Code config (global `CLAUDE.md`, `skills/`). `settings.json` is
   ignored: Claude Code rewrites it on `/model` etc., so it drifted every session.
+- `dot_gemini/config` — Antigravity CLI (`agy`) global rules (`AGENTS.md`) and skills
+  (`skills/`). Only those are managed: agy writes `settings.json`, `config.json`, `hooks.json`,
+  `mcp_config.json` and everything under `~/.gemini/antigravity-cli` itself.
+  Give agy every skill that both Claude and Codex get.
 - `dot_wezterm.lua.tmpl`, `dot_config/kitty`, `dot_config/zsh`, `dot_config/private_fish` — shared, with host/OS fragments gated by templates or ignore rules.
 - Fish config lives entirely in `dot_config/private_fish/conf.d/`; `config.fish` itself is
   ignored so tool installers can append to it without causing drift.
@@ -55,7 +63,7 @@ Templated files branch on `.chezmoi.hostname` / `.chezmoi.os` to vary behavior p
   `examples/vocalinux-config.json` is a reference only, never applied.
 - `dot_codex/skills/claude-subagents` — shared Codex skill and Python runner for
   delegating tasks to Claude Code. Test with `python3 tests/test-claude-agent.py`.
-- `dot_claude/skills/tailnet-ssh`, `dot_codex/skills/tailnet-ssh` — thin wrappers around the shared
+- `dot_claude/skills/tailnet-ssh`, `dot_codex/skills/tailnet-ssh`, `dot_gemini/config/skills/tailnet-ssh` — thin wrappers around the shared
   `.chezmoitemplates/tailnet-ssh/` (SKILL.md + helper script). Edit the shared templates. The
   remote host is chosen by `.chezmoi.os` (Linux targets the Mac, macOS targets Linux).
 

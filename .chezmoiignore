@@ -39,4 +39,5 @@ setup/
 .local/share/applications/zen-private.desktop
 .claude/skills/desktop-use/
 .codex/skills/desktop-use/
+.gemini/config/skills/desktop-use/
 {{- end }}

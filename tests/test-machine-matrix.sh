@@ -114,6 +114,7 @@ check_profile() {
             assert_included "$ignored" ".config/aerospace" "$profile"
             assert_ignored "$ignored" ".claude/skills/desktop-use" "$profile"
             assert_ignored "$ignored" ".codex/skills/desktop-use" "$profile"
+            assert_ignored "$ignored" ".gemini/config/skills/desktop-use" "$profile"
             ;;
         joeyarchlinux)
             assert_ignored "$ignored" ".config/vocalinux" "$profile"
@@ -123,12 +124,19 @@ check_profile() {
             assert_ignored "$ignored" ".config/aerospace" "$profile"
             assert_managed "$managed" ".claude/skills/desktop-use/SKILL.md" "$profile"
             assert_managed "$managed" ".codex/skills/desktop-use/SKILL.md" "$profile"
+            assert_managed "$managed" ".gemini/config/skills/desktop-use/SKILL.md" "$profile"
             ;;
     esac
 
     # Claude Code rewrites settings.json itself; only CLAUDE.md/skills are ours.
     assert_unmanaged "$managed" ".claude/settings.json" "$profile"
     assert_included "$ignored" ".claude/CLAUDE.md" "$profile"
+    # Antigravity writes its own files under ~/.gemini; only rules and skills are ours.
+    assert_managed "$managed" ".gemini/config/AGENTS.md" "$profile"
+    assert_managed "$managed" ".gemini/config/skills/tailnet-ssh/SKILL.md" "$profile"
+    for target in .gemini/settings.json .gemini/config/config.json .gemini/config/hooks.json .gemini/config/mcp_config.json; do
+        assert_unmanaged "$managed" "$target" "$profile"
+    done
 
     echo "ok - $profile"
 }
