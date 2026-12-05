@@ -73,6 +73,12 @@ claude -p "NEW message: <instructions>" --cloud cse_…
   with `get_run_log` afterwards that the new turn started.
 - Write follow-ups as complete instructions: findings with file:line, the fix expected, the
   checks to rerun, and the new completion marker. Start with "NEW message".
+- **Each owner question is asked once.** A session told to list its owner questions in every
+  report repeats them each round, and a pipeline that files every reported question then puts
+  copies in front of the owner (2026-12-05: six items for three questions, answered twice and
+  not the same way). In each follow-up, give the owner's answers so far and tell the session
+  to report only the questions this round raised. After the round, list the open owner
+  questions for the issue: withdraw a copy before the owner sees it.
 - Agents in sessions also subscribe to their PR's GitHub activity, so a PR review comment
   wakes them as well.
 
@@ -165,6 +171,8 @@ orchestrator didn't launch), read the tail of `get_run_log` and apply this rule 
 2. **Report, don't revive,** any other quiet lane: a different error, a missing session, a
    lane quiet for hours without a usage-limit error. Diagnose from its log.
 3. Also run the same check opportunistically when a watcher wakes the orchestrator.
+4. Read the open owner questions per issue, not as one total. Two with the same text on one
+   issue are a duplicate to withdraw (and to trace to its cause), not a count to report.
 
 **Kill semantics:** killing the orchestrator stops all wake-ups, but a lane mid-turn finishes
 that turn, and a lane with an open PR can still be woken by a GitHub review comment. For an
