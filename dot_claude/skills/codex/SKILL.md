@@ -83,6 +83,27 @@ bash ~/.claude/skills/codex/scripts/codex-agent.sh --review custom \
 bash ~/.claude/skills/codex/scripts/codex-agent.sh --resume 01a1... "Now also check the retry tests."
 ```
 
+## Review output shape
+
+A ranked list of findings tells you little about what each one is worth: a top-ranked finding
+can need data that doesn't exist, while a low-ranked one is live. Ask the reviewer for facts and
+let the tier follow from them. If the project defines a review format (look in its
+CODING_STANDARDS.md or AGENTS.md), tell the reviewer to follow that. Otherwise ask for:
+
+- **Each finding:** one failure, with file:line and concrete inputs that give a wrong result;
+  its **reach** (happens on what ships or CI runs today / on any input / not on today's data,
+  and what would make it live / unknown, with the exact test that would settle it); what it
+  **affects**; its **origin** (this change, or already there); and **how it was checked** (read,
+  traced, run). No suggested fix.
+- **A tier derived from those facts:** fix (from this change, live or any input, affects
+  something that matters) or record (any other real finding). No style findings.
+- **Standing answers,** "nothing" allowed: checks weakened by the change; changed behaviour no
+  CI test covers; what the review didn't look at; on a later round, each earlier finding as
+  resolved, partly or not.
+
+The shape fixes the answer, not the questions: keep asking pointed questions about the change
+itself, which is where the best findings come from. An empty review is a valid result.
+
 ## Review rounds
 
 After the review's findings are fixed, **resume the same review session** for the re-review
@@ -97,8 +118,7 @@ Later rounds pay off less than the first. In one project's 23 rounds, the first 
 were nearly all real, while most later blocking findings were faults the previous round's fix
 had created. So, as defaults:
 
-- Send back only blocking findings. Fix the rest yourself or list them in the PR, and count a
-  round with no blocking finding as clean.
+- Send back only fix-tier findings. Fix the rest yourself or list them in the PR.
 - After a second finding in the same function, stop reading and measure: ask for a property
   test, or run a probe on real data before and after the fix. A reviewer that only reads code
   can pass a fix that makes real behaviour worse.
