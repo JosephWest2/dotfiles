@@ -45,6 +45,12 @@ for group in input docker libvirt wireshark; do
     fi
 done
 
+# Login shell. The zsh package adds itself to /etc/shells.
+if [[ -x /usr/bin/zsh && $(getent passwd "$USER" | cut -d: -f7) != /usr/bin/zsh ]]; then
+    sudo chsh -s /usr/bin/zsh "$USER"
+    echo "login shell set to zsh (log out to apply)"
+fi
+
 # The hardware clock stays in UTC (LocalRTC=no), the systemd default; nothing to do.
 
 # System services. Databases are left out: they need initialization first (README).

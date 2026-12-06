@@ -11,17 +11,27 @@ import sys
 import tempfile
 
 
-def connect(home, setup, name, relative, shared, include):
+def connect(home, setup, name, relative, shared, include, example, append=False):
+    """Point the local file at the shared one.
+
+    With append, a customized file gains the example's lines at its end
+    instead of being left for a manual merge. That suits files whose shared
+    part only adds to what is there, such as ~/.zprofile, where the shared
+    environment has to follow installer lines like Homebrew's shellenv.
+    """
     target = home / relative
     if not (home / shared).is_file():
         print(f"Missing {home / shared}; apply the shared files first.", file=sys.stderr)
         return False
     existing = target.read_text() if target.exists() else ""
-    example = "zshrc.example" if name == "zsh" else "kitty.conf.example"
     if include in existing.splitlines():
         print(f"Already connected: {target}")
         return True
-    known = json.loads((setup / "legacy-config-hashes.json").read_text())[name]
+    if append and existing.strip():
+        target.write_text(existing.rstrip("\n") + "\n\n" + (setup / example).read_text())
+        print(f"Appended shared include: {target}")
+        return True
+    known = json.loads((setup / "legacy-config-hashes.json").read_text()).get(name, [])
     if existing.strip() and hashlib.sha256(existing.encode()).hexdigest() not in known:
         print(
             f"Preserved customized config: {target}\n"
@@ -47,15 +57,19 @@ def main():
     args = parser.parse_args()
     setup = Path(__file__).resolve().parent
     zsh = connect(args.home, setup, "zsh", ".zshrc", ".config/zsh/shared.zsh",
-                  '[[ -r "$HOME/.config/zsh/shared.zsh" ]] && source "$HOME/.config/zsh/shared.zsh"')
+                  '[[ -r "$HOME/.config/zsh/shared.zsh" ]] && source "$HOME/.config/zsh/shared.zsh"',
+                  "zshrc.example")
+    zprofile = connect(args.home, setup, "zprofile", ".zprofile", ".config/zsh/env.zsh",
+                       '[[ -r "$HOME/.config/zsh/env.zsh" ]] && source "$HOME/.config/zsh/env.zsh"',
+                       "zprofile.example", append=True)
     kitty = connect(args.home, setup, "kitty", ".config/kitty/kitty.conf", ".config/kitty/shared.conf",
-                    "include shared.conf")
+                    "include shared.conf", "kitty.conf.example")
     # The theme picker owns this copy from now on. Never replace an existing theme.
     theme = args.home / ".config/kitty/current-theme.conf"
     default = args.home / ".config/kitty/default-theme.conf"
     if kitty and not theme.exists() and default.is_file():
         shutil.copy2(default, theme)
-    return 0 if zsh and kitty else 1
+    return 0 if zsh and zprofile and kitty else 1
 
 
 if __name__ == "__main__":

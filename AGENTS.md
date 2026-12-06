@@ -15,7 +15,7 @@ Templated files branch on `.chezmoi.hostname` / `.chezmoi.os` to vary behavior p
 - `*.tmpl` files are Go templates evaluated by chezmoi; check for `{{- if eq .chezmoi.hostname ... }}` or `{{- if eq .chezmoi.os ... }}` blocks before assuming a config applies to all machines.
 - `.chezmoiignore` is the machine-selection seam for whole files and directories. Its patterns use target paths (`.config/aerospace`), not source names (`dot_config/aerospace`).
 - `.chezmoiscripts/` — scripts chezmoi runs on apply (e.g. installing tmux plugins).
-- `bin/` — personal scripts mapped to `~/bin`, which `dot_config/zsh/shared.zsh` puts on `PATH`.
+- `bin/` — personal scripts mapped to `~/bin`, which `dot_config/zsh/env.zsh.tmpl` and fish's `conf.d/paths.fish` put on `PATH`.
 - `private_dot_local/private_share/applications/zen-private.desktop` — Arch only.
 - `dot_claude/skills/desktop-use`, `dot_codex/skills/desktop-use`, `dot_gemini/config/skills/desktop-use` — Arch only; wrappers around
   `.chezmoitemplates/desktop-use/SKILL.md`. It drives GUI apps through the kde_agent checkout at
@@ -54,11 +54,22 @@ Templated files branch on `.chezmoi.hostname` / `.chezmoi.os` to vary behavior p
   `mcp_config.json` and everything under `~/.gemini/antigravity-cli` itself.
   Give agy every skill that both Claude and Codex get.
 - `dot_wezterm.lua.tmpl`, `dot_config/kitty`, `dot_config/zsh`, `dot_config/private_fish` — shared, with host/OS fragments gated by templates or ignore rules.
+- Login shells: zsh on `joeyarchlinux` (since December 2026), fish on the Mac. Both configs stay
+  managed on both machines, so keep them in step: a `PATH` directory, export or shell function
+  added to one belongs in the other too.
+- Zsh: `dot_config/zsh/env.zsh.tmpl` holds `PATH` and exports and must stay safe to source
+  repeatedly; `dot_config/zsh/shared.zsh.tmpl` holds interactive settings (prompt, keys,
+  completion, plugins from system packages, cached conda hook). The entry points `~/.zprofile`
+  and `~/.zshrc` are local so installers can append to them; `setup/local-configs.py` connects
+  them after apply. The environment goes through `~/.zprofile` because the Plasma session, ssh
+  and the tailnet-ssh helper start login shells, and on macOS `/etc/zprofile` reorders any
+  `PATH` set earlier in `~/.zshenv`.
 - Fish config lives entirely in `dot_config/private_fish/conf.d/`; `config.fish` itself is
   ignored so tool installers can append to it without causing drift.
   The fnm startup hook is also ignored so Node version manager selection stays local.
-- Zsh and Kitty main configs are local. Shared defaults live in `dot_config/zsh/shared.zsh`
-  and `dot_config/kitty/shared.conf.tmpl`; `setup/local-configs.py` connects them after apply.
+- Kitty's main config is local too. Its shared defaults live in
+  `dot_config/kitty/shared.conf.tmpl`, connected by the same `setup/local-configs.py`.
+- `setup/fish-history-to-zsh.py` — one-off converter from fish history to `~/.zsh_history`.
 - Vocalinux live config, Codex settings, and Kitty's current theme are ignored.
   `examples/vocalinux-config.json` is a reference only, never applied.
 - `dot_codex/skills/claude-subagents` — shared Codex skill and Python runner for

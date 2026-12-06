@@ -11,7 +11,7 @@ Chezmoi's `.chezmoi.hostname` is the short hostname, up to the first dot.
 | Personal macOS | `MacBookAir.ht.home` | `MacBookAir` | AeroSpace and larger Kitty sizing |
 | Personal Arch Linux | `joeyarchlinux` | `joeyarchlinux` | KDE Plasma settings (Baloo, power), Zen desktop entry, Conda, Linux .NET certificates, cargo, and system setup notes |
 
-Zsh, Fish, Kitty, WezTerm, tmux, Neovim, Yazi, Claude and Codex instructions/skills, and clang-format are shared by both machines. Optional shell integrations are guarded so a missing tool does not break shell startup.
+Zsh, Fish, Kitty, WezTerm, tmux, Neovim, Yazi, Claude and Codex instructions/skills, and clang-format are shared by both machines. Optional shell integrations are guarded so a missing tool does not break shell startup. The login shell is zsh on `joeyarchlinux` and fish on the Mac; both shells' configs are managed on both machines.
 
 The shared Codex skill `claude-subagents` delegates tasks to the installed Claude
 Code CLI. After applying, invoke `$claude-subagents` in Codex; its Python 3.9+
@@ -83,7 +83,8 @@ No cleanup is automated by this repository.
 Chezmoi manages authored preferences. Applications and installers own these live files:
 
 - `~/.config/fish/config.fish` (shared Fish setup remains in `conf.d/`).
-- `~/.zshrc` (shared Zsh setup is `~/.config/zsh/shared.zsh`).
+- `~/.zshrc` and `~/.zprofile` (shared Zsh setup is `~/.config/zsh/shared.zsh` for
+  interactive shells and `~/.config/zsh/env.zsh` for `PATH` and exports).
 - `~/.config/kitty/kitty.conf` and `current-theme.conf` (shared defaults are
   `shared.conf` and `default-theme.conf`; local settings follow the shared include).
 - Vocalinux's configuration directory, Claude's `settings.json`, and Codex's
@@ -101,7 +102,19 @@ leaves already connected files alone. Customized entry points are preserved and
 reported for manual migration using `setup/zshrc.example` and
 `setup/kitty.conf.example`. Remove duplicate shared definitions when merging, while
 retaining installer hooks and local overrides. SDKMAN initialization stays in the
-local Zsh entry point. The helper never runs automatically during apply.
+local Zsh entry point. An existing `~/.zprofile` is the exception: the shared include
+is appended to it, after installer lines such as Homebrew's `shellenv`. The helper
+never runs automatically during apply.
+
+Zsh needs no plugin manager. `shared.zsh` sets the prompt, history, keys and
+completion itself and loads `zsh-autosuggestions` and `zsh-syntax-highlighting` from
+system packages (pacman on Arch, Homebrew on macOS) when they are installed; Ctrl+Y
+accepts a suggestion, as in the Fish config. `env.zsh` is sourced from `~/.zprofile`
+because the desktop session, ssh and the tailnet-ssh helper take their environment
+from a login shell. To move a machine from Fish to Zsh: install the packages, run
+`python3 setup/local-configs.py`, convert history with
+`python3 setup/fish-history-to-zsh.py`, then `chsh -s "$(command -v zsh)"` and log in
+again.
 
 Kitty's default theme is copied to the local current theme only if missing. Future
 interactive theme/font changes belong to the local files. Shared keybindings and
@@ -111,12 +124,13 @@ host-specific font sizes remain in chezmoi.
 It is not applied or merged automatically. On a fresh Arch installation, it can be
 used as a reference when configuring Vocalinux; existing app settings remain local.
 
-The Conda Fish fragment supports `$HOME/miniconda3` only when its executable exists.
-If `conda init` also adds initialization to local `config.fish`, remove the duplicate
-initialization so Conda loads once.
-The fragment caches `conda shell.fish hook` output in `~/.cache/fish/conda-hook.fish`
-(regenerated when `conda-meta/history` or `bin/conda` changes), because running the hook
-took ~390 ms of every shell start. Delete that file to force regeneration.
+Conda is loaded by `shared.zsh` and by the Fish fragment, only when
+`$HOME/miniconda3/bin/conda` exists. If `conda init` also adds initialization to the
+local `~/.zshrc` or `config.fish`, remove the duplicate so Conda loads once.
+Both cache the `conda shell.<shell> hook` output (`~/.cache/zsh/conda-hook.zsh`,
+`~/.cache/fish/conda-hook.fish`; regenerated when `conda-meta/history`, `bin/conda` or
+`~/.condarc` changes), because running the hook took ~390 ms of every shell start.
+Delete the file to force regeneration.
 
 On `joeyarchlinux`, `modify_baloofilerc` enforces two keys in `~/.config/baloofilerc`:
 Baloo indexes file names only and excludes code and toolchain directories. Baloo's own
@@ -125,8 +139,9 @@ saturated the disk and made every app launch slow. To rebuild the index after ch
 exclusions: `balooctl6 disable; balooctl6 purge; balooctl6 enable`.
 
 Personal `PATH` directories (`~/bin`, `~/.local/bin`, `~/.cargo/bin`, `~/go/bin`,
-`~/.npm-global/bin`, …) are added by `conf.d/paths.fish`, skipping any that don't
-exist. Installers may still append to the universal `fish_user_paths`; that is fine.
+`~/.npm-global/bin`, …) are added by `~/.config/zsh/env.zsh` and by Fish's
+`conf.d/paths.fish`, skipping any that don't exist; keep the two lists in step.
+Installers may still append to `~/.zshrc` or the universal `fish_user_paths`; that is fine.
 npm's global prefix is local: `npm config set prefix ~/.npm-global` (an `npm login`
 token would land in `~/.npmrc`, so it is not managed).
 
@@ -189,6 +204,8 @@ none of it runs automatically.
    (`LocalRTC=no`); if Windows shows the wrong time, set its `RealTimeIsUniversal`
    registry value rather than switching Linux to local time.
    Mirrors come from reflector (`--country US --protocol https --latest 20 --sort rate`).
+   The script also makes zsh the login shell. Afterwards run `python3 setup/local-configs.py`
+   to create `~/.zshrc` and `~/.zprofile`.
 6. **By hand.**
    - Snapper: `snapper -c root create-config /` and `snapper -c home create-config /home`;
      timeline limits root 5 hourly / 3 daily, home 3 hourly / 2 daily, no weekly or
@@ -202,6 +219,11 @@ none of it runs automatically.
    - MariaDB and PostgreSQL: initialize them (`mariadb-install-db`, `initdb`), restore
      data from backups, then enable `mariadb.service` and `postgresql.service`.
    - Proton VPN (`proton.VPN.service`) and Docker Desktop come from their packages.
+   - Node: the local `~/.zshrc` puts the newest `~/.local/share/nvm/v*/bin` on `PATH`.
+     Those versions were installed by Fish's nvm.fish (`fish -c 'nvm install <version>'`
+     still works); zsh has no version manager of its own. The pacman `nvm` package can't
+     take over while `~/.npmrc` sets `prefix`, which nvm refuses to work with.
+     gcloud's zsh completion is sourced from the local `~/.zshrc` too.
 7. **Desktop.** `bash setup/kde-settings.sh` seeds shortcuts, focus-follows-mouse,
    lock screen, mouse, and splash settings. No auto-suspend on AC and the display
    timeout are enforced by chezmoi (`modify_powerdevilrc`) instead, because a silent

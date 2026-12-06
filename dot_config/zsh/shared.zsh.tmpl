@@ -1,0 +1,152 @@
+# Interactive zsh preferences shared by every machine. The local ~/.zshrc
+# sources this file and keeps installer additions and machine-local settings.
+# No plugin manager: autosuggestions and syntax highlighting come from system
+# packages (pacman or Homebrew) and are skipped when missing.
+
+[[ -r "$HOME/.config/zsh/env.zsh" ]] && source "$HOME/.config/zsh/env.zsh"
+
+export EDITOR=nvim
+{{- if eq .chezmoi.hostname "joeyarchlinux" }}
+export SDL_VIDEODRIVER=wayland
+{{- end }}
+
+# --- History -----------------------------------------------------------------
+HISTFILE="$HOME/.zsh_history"
+HISTSIZE=50000
+SAVEHIST=50000
+setopt extended_history inc_append_history hist_ignore_dups hist_ignore_space hist_verify
+
+setopt auto_cd interactive_comments
+unsetopt beep
+
+# --- Keys --------------------------------------------------------------------
+# zsh switches to vi keys when EDITOR contains "vi"; keep the emacs keymap.
+bindkey -e
+
+# Up/Down search history for commands starting with what is already typed.
+autoload -Uz up-line-or-beginning-search down-line-or-beginning-search
+zle -N up-line-or-beginning-search
+zle -N down-line-or-beginning-search
+bindkey '^[[A' up-line-or-beginning-search '^[OA' up-line-or-beginning-search
+bindkey '^[[B' down-line-or-beginning-search '^[OB' down-line-or-beginning-search
+
+# Home, End, Delete, Ctrl+Left/Right and Shift+Tab, which zsh leaves unbound.
+bindkey '^[[H' beginning-of-line '^[OH' beginning-of-line '^[[1~' beginning-of-line
+bindkey '^[[F' end-of-line '^[OF' end-of-line '^[[4~' end-of-line
+bindkey '^[[3~' delete-char
+bindkey '^[[1;5C' forward-word '^[[1;5D' backward-word
+bindkey '^[[Z' reverse-menu-complete
+
+# --- Completion --------------------------------------------------------------
+# compinit rescans every completion directory unless told to trust its dump
+# (-C), so do the full scan at most once a day. After installing a package,
+# `rm ~/.cache/zsh/zcompdump` picks up its completions straight away.
+autoload -Uz compinit
+() {
+    local dump="${XDG_CACHE_HOME:-$HOME/.cache}/zsh/zcompdump"
+    local -a fresh=($dump(N.mh-24))
+    [[ -d ${dump:h} ]] || mkdir -p ${dump:h}
+    if (( $#fresh )); then
+        compinit -C -d $dump
+    else
+        compinit -d $dump
+    fi
+}
+zstyle ':completion:*' menu select
+zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}' 'r:|[._-]=* r:|=*'
+[[ -n $LS_COLORS ]] && zstyle ':completion:*' list-colors ${(s.:.)LS_COLORS}
+
+# --- Prompt ------------------------------------------------------------------
+# user@host ~/dir (branch)> with the last exit status when it was not zero.
+autoload -Uz vcs_info add-zsh-hook
+zstyle ':vcs_info:*' enable git
+zstyle ':vcs_info:git:*' formats ' (%b)'
+zstyle ':vcs_info:git:*' actionformats ' (%b|%a)'
+add-zsh-hook precmd vcs_info
+setopt prompt_subst
+PROMPT='%n@%m %F{green}%~%f${vcs_info_msg_0_}%(?.. %F{red}[%?]%f)> '
+
+# --- Aliases and functions ---------------------------------------------------
+if ls --color=auto -d . >/dev/null 2>&1; then
+    alias ls='ls --color=auto'
+else
+    alias ls='ls -G'
+fi
+alias ll='ls -lh'
+alias la='ls -lAh'
+alias grep='grep --color=auto'
+alias python="python3"
+
+# yazi: open in yazi, cd the shell to wherever it ends up on quit
+function y() {
+	local tmp="$(mktemp -t "yazi-cwd.XXXXXX")"
+	yazi "$@" --cwd-file="$tmp"
+	if [ -s "$tmp" ]; then
+		local cwd="$(cat -- "$tmp")"
+		if [ -n "$cwd" ] && [ "$cwd" != "$PWD" ]; then
+			cd -- "$cwd"
+		fi
+	fi
+	rm -f -- "$tmp"
+}
+
+# ghc: clone a github repo and cd into it
+function ghc() {
+	gh repo clone "$@" && cd "$(basename "${2:-$1}" .git)"
+}
+
+# --- Tool integrations (each skipped when the tool is missing) ----------------
+# fzf: Ctrl+R history, Ctrl+T files, Alt+C cd.
+if command -v fzf >/dev/null 2>&1; then
+    source <(fzf --zsh 2>/dev/null)
+fi
+
+if command -v zoxide >/dev/null 2>&1; then
+    eval "$(zoxide init zsh --cmd cd)"
+fi
+
+# conda: `conda shell.zsh hook` starts Python (about 400 ms). Its output only
+# changes when conda itself changes, so cache it and regenerate when the base
+# environment's history (appended on every install/update), the conda
+# launcher, or ~/.condarc is newer than the cache. Don't also run `conda init
+# zsh`: that would load conda a second time from ~/.zshrc.
+if [[ -x "$HOME/miniconda3/bin/conda" ]]; then
+    _conda_root="$HOME/miniconda3"
+    _conda_hook="${XDG_CACHE_HOME:-$HOME/.cache}/zsh/conda-hook.zsh"
+    if [[ ! -s $_conda_hook || $_conda_root/conda-meta/history -nt $_conda_hook \
+        || $_conda_root/bin/conda -nt $_conda_hook || $HOME/.condarc -nt $_conda_hook ]]; then
+        mkdir -p ${_conda_hook:h}
+        if "$_conda_root/bin/conda" shell.zsh hook >"$_conda_hook.$$.tmp" 2>/dev/null; then
+            mv -f "$_conda_hook.$$.tmp" "$_conda_hook"
+        else
+            rm -f "$_conda_hook.$$.tmp"
+        fi
+    fi
+    [[ -s $_conda_hook ]] && source "$_conda_hook"
+    unset _conda_root _conda_hook
+fi
+
+# --- Line editor plugins -----------------------------------------------------
+# Suggestions from history as you type; Ctrl+Y (or Right/End) accepts one.
+for _plugin in \
+    /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh \
+    /opt/homebrew/share/zsh-autosuggestions/zsh-autosuggestions.zsh
+do
+    if [[ -r $_plugin ]]; then
+        source $_plugin
+        bindkey '^Y' autosuggest-accept
+        break
+    fi
+done
+
+# Syntax highlighting wraps the widgets defined above, so it loads last.
+for _plugin in \
+    /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh \
+    /opt/homebrew/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+do
+    if [[ -r $_plugin ]]; then
+        source $_plugin
+        break
+    fi
+done
+unset _plugin

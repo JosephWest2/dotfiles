@@ -29,9 +29,9 @@ Helper `{{ .skillDir }}/scripts/tailnet.sh` (`--help` for details):
 
 Things you'd otherwise have to discover:
 
-- Both login shells are **fish**, and non-login sessions lack Homebrew and other PATH entries.
-  `run` executes the command with **bash** under a login shell, so write bash. Raw `ssh host cmd`
-  gets fish and a short PATH.
+- The Arch desktop's login shell is **zsh** and the MacBook's is **fish**, and non-login sessions
+  lack Homebrew and other PATH entries. `run` executes the command with **bash** under a login
+  shell, so write bash. Raw `ssh host cmd` gets the remote's login shell and a short PATH.
 - macOS has **bash 3.2** and **openrsync**, not GNU rsync.
 - The MacBook is often asleep or offline. If `check` can't reach it, tell the user.
 - Setup, if it ever needs redoing: each machine's `tailnet_ed25519.pub` goes in the other's

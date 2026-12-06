@@ -19,6 +19,7 @@ class LocalConfigsTest(unittest.TestCase):
         shutil.copytree(Path(__file__).resolve().parents[1] / "setup", self.setup)
         for name, contents in {
             ".config/zsh/shared.zsh": "# shared\n",
+            ".config/zsh/env.zsh": "# env\n",
             ".config/kitty/shared.conf": "font_size 12\n",
             ".config/kitty/default-theme.conf": "background #282c34\n",
         }.items():
@@ -65,6 +66,18 @@ class LocalConfigsTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertEqual(target.read_bytes(), before)
         self.assertIn("Preserved customized config", result.stderr)
+
+    def test_zprofile_include_follows_existing_installer_lines(self):
+        target = self.home / ".zprofile"
+        installer = 'eval "$(/opt/homebrew/bin/brew shellenv)"\n'
+        target.write_text(installer)
+        self.assertEqual(self.run_setup().returncode, 0)
+        connected = target.read_text()
+        self.assertTrue(connected.startswith(installer))
+        self.assertIn("env.zsh", connected.split(installer, 1)[1])
+        self.assertEqual(self.run_setup().returncode, 0)
+        self.assertEqual(target.read_text(), connected)
+        self.assertFalse(list(self.home.glob(".zprofile.before-shared-*")))
 
     def test_missing_shared_config_does_not_create_entry_point(self):
         (self.home / ".config/zsh/shared.zsh").unlink()

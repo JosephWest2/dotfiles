@@ -45,10 +45,11 @@ Commands:
 EOF
 }
 
-# Both machines log in to fish, so wrap CMD as base64 and decode it into bash
-# under a login shell: that avoids fish/bash quoting differences and picks up
-# Homebrew and other login-only PATH entries. Single-quoted text and "$(...)"
-# parse the same way in fish (3.4+), zsh, and bash.
+# The Mac logs in to fish and the Arch desktop to zsh, so wrap CMD as base64
+# and decode it into bash under a login shell: that avoids fish/bash quoting
+# differences and picks up Homebrew and other login-only PATH entries (zsh
+# reads them from ~/.zprofile). Single-quoted text and "$(...)" parse the same
+# way in fish (3.4+), zsh, and bash.
 remote_bash() {
     local encoded
     encoded=$(printf '%s' "$1" | base64 | tr -d '\n')
