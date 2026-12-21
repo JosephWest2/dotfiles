@@ -16,6 +16,7 @@ Templated files branch on `.chezmoi.hostname` / `.chezmoi.os` to vary behavior p
 - `.chezmoiignore` is the machine-selection seam for whole files and directories. Its patterns use target paths (`.config/aerospace`), not source names (`dot_config/aerospace`).
 - `.chezmoiscripts/` — scripts chezmoi runs on apply (e.g. installing tmux plugins).
 - `bin/` — personal scripts mapped to `~/bin`, which `dot_config/zsh/env.zsh.tmpl` and fish's `conf.d/paths.fish` put on `PATH`.
+- `bin/executable_agent-limit` — Arch only (it needs the systemd user manager). Runs a command under one memory and CPU cap shared by all agents; the global agent rules tell agents to use it for heavy commands.
 - `private_dot_local/private_share/applications/zen-private.desktop` — Arch only.
 - `dot_claude/skills/desktop-use`, `dot_codex/skills/desktop-use`, `dot_gemini/config/skills/desktop-use` — Arch only; wrappers around
   `.chezmoitemplates/desktop-use/SKILL.md`. It drives GUI apps through the kde_agent checkout at

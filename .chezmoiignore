@@ -29,6 +29,7 @@ setup/
 {{- end }}
 
 {{- if ne .chezmoi.hostname "joeyarchlinux" }}
+bin/agent-limit
 .config/fish/conf.d/conda-archlinux.fish
 .config/fish/conf.d/dotnet.fish
 .config/fish/conf.d/claude-tmpdir.fish

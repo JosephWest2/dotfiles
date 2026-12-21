@@ -1,0 +1,29 @@
+#!/bin/sh
+# Runs a command under one cap shared by every agent on this machine, so that agents
+# building and analysing in parallel cannot exhaust its memory or cores.
+#
+#   agent-limit <command> [args...]
+#
+# Call it from the ordinary shell. A cleared environment goes after it, not before:
+#   agent-limit env -i HOME=/tmp/h PATH=/usr/bin make test
+# A command that pushes the group over the memory cap is killed (exit status 137);
+# rerun it with fewer parallel jobs, not outside the wrapper.
+#
+# AGENT_LIMIT_MEMORY (default 10G), AGENT_LIMIT_CPU (default 600%, six cores) and
+# AGENT_LIMIT_SLICE (default agents.slice) change the cap for the whole group.
+slice=${AGENT_LIMIT_SLICE:-agents.slice}
+if [ $# -eq 0 ]; then
+  echo "usage: agent-limit <command> [args...]" >&2
+  exit 64
+fi
+# Runtime-only properties, applied on every call so they are back after a reboot.
+# MemoryHigh stays unlimited: a lower value stalls a process for minutes instead of
+# ending it.
+systemctl --user set-property --runtime "$slice" \
+  MemoryHigh=infinity "MemoryMax=${AGENT_LIMIT_MEMORY:-10G}" MemorySwapMax=0 \
+  "CPUQuota=${AGENT_LIMIT_CPU:-600%}" CPUWeight=20 TasksMax=3000 >/dev/null 2>&1 || {
+  echo "agent-limit: could not apply the cap; not running the command" >&2
+  exit 70
+}
+exec systemd-run --user --quiet --scope --collect --slice="$slice" \
+  -- nice -n 15 ionice -c3 "$@"
