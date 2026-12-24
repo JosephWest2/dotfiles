@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline lifecycle tests: fake cloud CLI, local Git origin, no model calls."""
+"""Offline legacy runner tests using a fake pre-0.175 Codex CLI and local Git origin."""
 
 import importlib.util
 from contextlib import redirect_stdout

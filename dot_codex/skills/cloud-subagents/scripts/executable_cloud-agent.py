@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Submit and track Codex Cloud tasks; Python 3.9+, Linux/macOS, no API client."""
+"""Legacy runner for CLI 0.164.0. CLI 0.175.0 removed the commands it uses.
+For current sessions use codex exec --cloud and codex exec resume --cloud.
+"""
 
 import argparse
 from contextlib import contextmanager

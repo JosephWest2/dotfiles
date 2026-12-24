@@ -75,6 +75,9 @@ Templated files branch on `.chezmoi.hostname` / `.chezmoi.os` to vary behavior p
   `examples/vocalinux-config.json` is a reference only, never applied.
 - `dot_codex/skills/claude-subagents` — shared Codex skill and Python runner for
   delegating tasks to Claude Code. Test with `python3 tests/test-claude-agent.py`.
+- `dot_codex/skills/cloud-subagents` — shared Codex Cloud instructions. Use the
+  installed CLI's `codex exec --cloud` and `codex exec resume --cloud`. The Python
+  runner and its offline tests cover the legacy interface removed in CLI 0.175.0.
 - `dot_claude/skills/tailnet-ssh`, `dot_codex/skills/tailnet-ssh`, `dot_gemini/config/skills/tailnet-ssh` — thin wrappers around the shared
   `.chezmoitemplates/tailnet-ssh/` (SKILL.md + helper script). Edit the shared templates. The
   remote host is chosen by `.chezmoi.os` (Linux targets the Mac, macOS targets Linux).

@@ -19,12 +19,17 @@ runner supports read/edit tasks, isolated worktrees, logs, timeouts, and session
 follow-ups. See `dot_codex/skills/claude-subagents/SKILL.md` for usage. Run the
 offline behavior tests with `python3 tests/test-claude-agent.py`.
 
-The shared Codex skill `cloud-subagents` submits work to published Codex Cloud
-environments using the CLI's ChatGPT login. Its runner saves task records,
-retrieves reports and patches, and can watch in the background and queue a
-completion notice to the parent session. See
-`dot_codex/skills/cloud-subagents/SKILL.md` for setup and notification limits.
-Run its offline tests with `python3 tests/test-cloud-agent.py`.
+The shared Codex skill [cloud-subagents](dot_codex/skills/cloud-subagents/SKILL.md)
+uses ChatGPT sign-in and the Codex CLI directly. Start an interactive session with
+`codex --cloud` or run `codex exec --cloud --json 'Report the checkout HEAD'`
+from a GitHub checkout. Add `--env ENV_ID` to start in a saved environment.
+Use the UUID from `thread.started` with `codex exec resume --cloud --json UUID 'Follow-up'`.
+Check the remote commit before relying on a particular branch.
+
+CLI 0.175.0 removed the old `codex cloud` commands. The archived workflow,
+Python runner and `python3 tests/test-cloud-agent.py` cover that older interface.
+The current workflow streams replies directly. Track the CLI process through
+completion and verify any changes in the remote checkout.
 
 The `tailnet-ssh` skill (Claude and Codex) lets an agent on either machine reach
 the other over Tailscale with plain OpenSSH. Both copies render from
