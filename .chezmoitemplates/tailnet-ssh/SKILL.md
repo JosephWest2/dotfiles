@@ -29,7 +29,7 @@ Helper `{{ .skillDir }}/scripts/tailnet.sh` (`--help` for details):
 
 Things you'd otherwise have to discover:
 
-- The Arch desktop's login shell is **zsh** and the MacBook's is **fish**, and non-login sessions
+- Both machines' login shell is **zsh**, and non-login sessions
   lack Homebrew and other PATH entries. `run` executes the command with **bash** under a login
   shell, so write bash. Raw `ssh host cmd` gets the remote's login shell and a short PATH.
 - macOS has **bash 3.2** and **openrsync**, not GNU rsync.

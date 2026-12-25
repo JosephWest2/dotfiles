@@ -55,7 +55,7 @@ Templated files branch on `.chezmoi.hostname` / `.chezmoi.os` to vary behavior p
   `mcp_config.json` and everything under `~/.gemini/antigravity-cli` itself.
   Give agy every skill that both Claude and Codex get.
 - `dot_wezterm.lua.tmpl`, `dot_config/kitty`, `dot_config/zsh`, `dot_config/private_fish` — shared, with host/OS fragments gated by templates or ignore rules.
-- Login shells: zsh on `joeyarchlinux` (since December 2026), fish on the Mac. Both configs stay
+- Login shells: zsh on both machines (since December 2026). The Zsh and Fish configs both stay
   managed on both machines, so keep them in step: a `PATH` directory, export or shell function
   added to one belongs in the other too.
 - Zsh: `dot_config/zsh/env.zsh.tmpl` holds `PATH` and exports and must stay safe to source

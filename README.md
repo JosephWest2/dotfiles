@@ -11,7 +11,7 @@ Chezmoi's `.chezmoi.hostname` is the short hostname, up to the first dot.
 | Personal macOS | `MacBookAir.ht.home` | `MacBookAir` | AeroSpace and larger Kitty sizing |
 | Personal Arch Linux | `joeyarchlinux` | `joeyarchlinux` | KDE Plasma settings (Baloo, power), Zen desktop entry, Conda, Linux .NET certificates, cargo, and system setup notes |
 
-Zsh, Fish, Kitty, WezTerm, tmux, Neovim, Yazi, Claude and Codex instructions/skills, and clang-format are shared by both machines. Optional shell integrations are guarded so a missing tool does not break shell startup. The login shell is zsh on `joeyarchlinux` and fish on the Mac; both shells' configs are managed on both machines.
+Zsh, Fish, Kitty, WezTerm, tmux, Neovim, Yazi, Claude and Codex instructions/skills, and clang-format are shared by both machines. Optional shell integrations are guarded so a missing tool does not break shell startup. The login shell is zsh on both machines; both shells' configs are managed on both machines.
 
 The shared Codex skill `claude-subagents` delegates tasks to the installed Claude
 Code CLI. After applying, invoke `$claude-subagents` in Codex; its Python 3.9+
