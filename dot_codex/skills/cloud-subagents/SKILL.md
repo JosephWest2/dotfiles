@@ -16,7 +16,9 @@ Check `codex --version`, `codex login status` and `codex exec --help`. Use
 ChatGPT sign-in. Do not read credentials or switch to API billing.
 
 For interactive use, run `codex --cloud`. Use `/cloud-environment` to choose an
-environment, or pass `--env ENV_ID` on launch. Reopen a conversation with
+environment before the first prompt (Ctrl+X then E in CLI 0.180.0), or
+pass `--env ENV_ID` on launch. The interactive picker remembers the selection
+for the project. Reopen a conversation with
 `codex resume --cloud UUID`.
 
 For scripts, run from the intended GitHub checkout on a tracked process handle.
@@ -71,6 +73,26 @@ Review the install script, startup instructions and network settings, then
 publish the prepared environment. Saving settings in a regular chat does
 not capture the packages or files installed there.
 
+If you know the name but need the saved ID for scripts, choose it in the
+interactive picker first. CLI 0.180.0 stores the selection under
+`tui.default_cloud_environments` in the user config. From the same project
+directory, this prints only the ID when exactly one account has a selection
+(Python 3.11+). For multiple accounts, use the matching workspace in the
+picker. Keep account keys and IDs out of shared files.
+
+```sh
+python3 - <<'PYTHON'
+import os, pathlib, tomllib
+home = pathlib.Path(os.environ.get("CODEX_HOME") or pathlib.Path.home() / ".codex")
+config = tomllib.loads((home / "config.toml").read_text())
+choices = config.get("tui", {}).get("default_cloud_environments", {})
+ids = choices.get(str(pathlib.Path.cwd()), {})
+if len(ids) != 1:
+    raise SystemExit("Check the project and account in the Cloud picker.")
+print(next(iter(ids.values())))
+PYTHON
+```
+
 Start a **new** session with the same environment cleanup as above.
 
 ```sh
@@ -78,10 +100,17 @@ env -u CODEX_THREAD_ID -u OPENAI_API_KEY -u CODEX_API_KEY -u OPENAI_BASE_URL \
   codex exec --cloud --env ENV_ID --json - < verification-brief.md
 ```
 
-Ask for the checkout revision, required tool versions and installed dependencies.
-Check that Git LFS assets contain real files. Then run the project's documented
-checks in its required isolation.
-An existing session retains its own workspace across publication.
+Verify the checked-out revision against a live remote ref or a known SHA.
+Two fresh sessions with the latest published configuration on 2026-12-28
+had both HEAD and `origin/main` five days behind `git ls-remote origin refs/heads/main`.
+Fetch the requested revision where permitted and verify HEAD before working.
+Check Git LFS assets and tool availability in the actual task shell. A Rust
+installation may need `source "$HOME/.cargo/env"` before use. Preserve the
+toolchain and cache paths when switching to a temporary HOME. If clearing the
+environment breaks registry access, fetch dependencies separately with the
+Cloud proxy and CA settings (for Rust, `cargo fetch --locked`). Reuse the
+cache in the isolated checks. Existing sessions retain their own workspace
+across publication.
 
 ## Evidence and compatibility
 
