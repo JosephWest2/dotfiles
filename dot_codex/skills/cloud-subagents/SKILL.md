@@ -59,6 +59,11 @@ env -u CODEX_THREAD_ID -u OPENAI_API_KEY -u CODEX_API_KEY -u OPENAI_BASE_URL \
   codex exec resume --cloud --json UUID 'Report the checks and git status.' </dev/null
 ```
 
+If the interactive display stops updating, check the UUID under `/status`
+→ Session. Reopen with `codex resume --cloud UUID` without a prompt to
+check progress. On 0.180.0 a resumed view showed the final result while
+the original terminal still showed "Working".
+
 Use the host's process completion notifications if available. The CLI streams
 the answer directly. The legacy runner's parent queue, report file and patch
 retrieval do not apply. Have the worker return a commit or PR link when
@@ -111,6 +116,12 @@ environment breaks registry access, fetch dependencies separately with the
 Cloud proxy and CA settings (for Rust, `cargo fetch --locked`). Reuse the
 cache in the isolated checks. Existing sessions retain their own workspace
 across publication.
+
+For tests that launch daemons, check whether PID 1 collects exited children.
+In a Linux Cloud guest with `tail` as PID 1, orphaned processes remained as
+zombies. A test checking whether a process still existed failed even though
+it had exited. Running the isolated suite under a temporary Linux child
+subreaper that waits for adopted children fixed this without changing tests.
 
 ## Evidence and compatibility
 
